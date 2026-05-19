@@ -46,6 +46,7 @@ def assert_guild_officer(guild_id: int, current_user: User) -> None:
         )
 
 
+'''
 def assert_any_officer(current_user: User) -> None:
     """Allow any user who is a GM/Officer of at least one guild (or backdoor accounts)."""
     characters = _get_characters(current_user)
@@ -56,3 +57,4 @@ def assert_any_officer(current_user: User) -> None:
             status_code=403,
             detail="Only GMs and Officers can perform this action.",
         )
+'''

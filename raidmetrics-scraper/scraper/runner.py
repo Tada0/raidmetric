@@ -12,7 +12,6 @@ from .parsers import ScrapedSpec
 from .parsers.enchants import parse_enchants_gems
 from .parsers.gear import parse_gear
 from .parsers.wowhead_bis import fetch_wowhead_bis
-from .models import WowItemIcon
 from .storage import create_run, finish_run, prune_old_loot_reports, prune_old_runs, save_boss_loot, save_spec, update_season_config
 
 _BLIZZARD_CLIENT_ID = os.getenv("BLIZZARD_CLIENT_ID", "")
@@ -273,11 +272,12 @@ async def _cache_item_icons(
     sem: asyncio.Semaphore,
 ) -> None:
     """Fetch and store icons for item_ids not yet in wow_item_icons."""
-    cached_ids = {
-        row.item_id for row in db.query(WowItemIcon.item_id)
-        .filter(WowItemIcon.item_id.in_(item_ids))
-        .all()
-    }
+    from sqlalchemy import text
+    rows = db.execute(
+        text("SELECT item_id FROM wow_item_icons WHERE item_id = ANY(:ids)"),
+        {"ids": item_ids},
+    ).fetchall()
+    cached_ids = {r[0] for r in rows}
     missing = [iid for iid in item_ids if iid not in cached_ids]
     if not missing:
         return
@@ -303,7 +303,14 @@ async def _cache_item_icons(
         if isinstance(r, Exception) or r[1] is None:
             continue
         item_id, icon_url = r
-        db.merge(WowItemIcon(item_id=item_id, icon_url=icon_url))
+        db.execute(
+            text("""
+                INSERT INTO wow_item_icons (item_id, icon_url, fetched_at)
+                VALUES (:item_id, :icon_url, now())
+                ON CONFLICT (item_id) DO UPDATE SET icon_url = EXCLUDED.icon_url, fetched_at = EXCLUDED.fetched_at
+            """),
+            {"item_id": item_id, "icon_url": icon_url},
+        )
         saved += 1
     if saved:
         db.commit()

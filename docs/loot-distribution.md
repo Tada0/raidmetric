@@ -63,6 +63,17 @@ The Blizzard item API doesn't cleanly expose what slot a token creates. Options:
 - Hardcode per known token item_ids for the season — simple, update each patch
 - Derive at query time from existing `loot_report_items` for that `encounter_id` — requires at least one submitted report
 
+## Report validity
+
+`loot_reports` has `is_invalid` (boolean) and `invalid_reason` (`'expired'` | `'gear_mismatch'` | null).
+
+- Officers run **Validate Reports** (guild tab) → reports with expired timestamps or gear mismatches are marked `is_invalid=True` instead of deleted.
+- The **GET loot endpoint** also computes expiry dynamically (age > 12h → treated as expired), so the loot tab shows an "Expired — re-upload required" badge even before a validate run.
+- Re-uploading clears the flag (`is_invalid=False, invalid_reason=null`).
+- The scraper's scheduled cleanup still hard-deletes reports older than 12h as a background sweep.
+
+**For loot distribution: skip raiders whose report has `is_invalid=True`.** Treat them the same as "no report uploaded" — show them at the bottom of the list without upgrade data.
+
 ## UI sketch
 
 ```

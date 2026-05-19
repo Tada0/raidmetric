@@ -113,6 +113,8 @@ class LootReport(Base):
     baseline_dps = Column(Float, nullable=False)
     equipped_items = Column(JSONB, nullable=False)      # snapshot of gear at sim time
     uploaded_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    is_invalid = Column(Boolean, nullable=False, default=False)
+    invalid_reason = Column(String, nullable=True)      # 'expired' | 'gear_mismatch' | None
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
 

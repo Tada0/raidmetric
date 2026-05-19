@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+_REPORT_MAX_AGE = timedelta(hours=12)
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -37,7 +39,12 @@ def _ilvl_cap(config: SeasonConfig, difficulty: str) -> int:
     return {"mythic": config.mythic_ilvl_cap, "heroic": config.heroic_ilvl_cap, "normal": config.normal_ilvl_cap}[difficulty]
 
 
-def _report_to_dict(report: LootReport) -> dict:
+def _report_to_dict(report: LootReport, *, now: datetime | None = None) -> dict:
+    is_invalid = report.is_invalid
+    invalid_reason = report.invalid_reason
+    if not is_invalid and now is not None and (now - report.updated_at) > _REPORT_MAX_AGE:
+        is_invalid = True
+        invalid_reason = "expired"
     return {
         "id": report.id,
         "character_name": report.character_name,
@@ -47,6 +54,8 @@ def _report_to_dict(report: LootReport) -> dict:
         "baseline_dps": report.baseline_dps,
         "equipped_items": report.equipped_items,
         "uploaded_by_user_id": report.uploaded_by_user_id,
+        "is_invalid": is_invalid,
+        "invalid_reason": invalid_reason,
         "created_at": report.created_at,
         "updated_at": report.updated_at,
     }
@@ -152,6 +161,8 @@ async def upload_loot_report(
         existing.baseline_dps = parsed.baseline_dps
         existing.equipped_items = equipped_items_json
         existing.uploaded_by_user_id = current_user.id
+        existing.is_invalid = False
+        existing.invalid_reason = None
         existing.updated_at = datetime.now(UTC)
         # Delete old items — cascade will handle it via relationship
         for old_item in list(existing.items):
@@ -200,9 +211,6 @@ async def upload_loot_report(
 # POST /guilds/{guild_id}/loot/prune
 # ---------------------------------------------------------------------------
 
-_REPORT_MAX_AGE = timedelta(hours=12)
-
-
 def _equipped_items_from_json(items_json: list[dict]) -> list[EquippedItem]:
     return [
         EquippedItem(
@@ -248,7 +256,7 @@ async def prune_loot_reports(
 
     now = datetime.now(UTC)
     results = []
-    reports_to_delete = []
+    reports_to_mark: list[tuple[LootReport, str]] = []  # (report, reason)
     members_for_gear_check = []
 
     for member in roster.members:
@@ -272,7 +280,7 @@ async def prune_loot_reports(
             continue
 
         if now - report.updated_at > _REPORT_MAX_AGE:
-            reports_to_delete.append(report)
+            reports_to_mark.append((report, "expired"))
             results.append({"character_name": member.character_name, "realm_slug": realm_slug,
                             "status": "expired", "details": []})
             continue
@@ -304,16 +312,19 @@ async def prune_loot_reports(
                                 "status": "check_failed", "details": [str(errors)]})
                 continue
             if errors:
-                reports_to_delete.append(report)
+                reports_to_mark.append((report, "gear_mismatch"))
                 results.append({"character_name": member.character_name, "realm_slug": realm_slug,
                                 "status": "gear_mismatch", "details": errors})
             else:
+                report.is_invalid = False
+                report.invalid_reason = None
                 results.append({"character_name": member.character_name, "realm_slug": realm_slug,
                                 "status": "ok", "details": []})
 
-    for report in reports_to_delete:
-        db.delete(report)
-    if reports_to_delete:
+    for report, reason in reports_to_mark:
+        report.is_invalid = True
+        report.invalid_reason = reason
+    if reports_to_mark or any(r["status"] == "ok" for r in results):
         db.commit()
 
     return {"difficulty": body.difficulty, "results": results}
@@ -349,6 +360,6 @@ def get_loot_report(
         return {"report": None, "items": []}
 
     return {
-        "report": _report_to_dict(report),
+        "report": _report_to_dict(report, now=datetime.now(UTC)),
         "items": [_item_to_dict(i) for i in report.items],
     }

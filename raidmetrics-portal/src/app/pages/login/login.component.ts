@@ -1,10 +1,11 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { BattlenetAuthService } from '../../services/battlenet-auth.service';
 import { SessionService } from '../../services/session.service';
 
 @Component({
   selector: 'app-login',
+  imports: [RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })

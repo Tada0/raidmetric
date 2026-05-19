@@ -10,13 +10,6 @@ from sqlalchemy.orm import declarative_base, relationship
 Base = declarative_base()
 
 
-class WowItemIcon(Base):
-    __tablename__ = "wow_item_icons"
-    item_id = Column(Integer, primary_key=True)
-    icon_url = Column(String, nullable=False)
-    fetched_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-
-
 class SeasonConfig(Base):
     __tablename__ = "season_config"
     id = Column(Integer, primary_key=True, index=True)

@@ -17,7 +17,7 @@ from ...dal.models import RaidRoster, User, UserCharacter, WowItemIcon
 from ...dal.redis import get_redis
 from ..auth import get_current_user
 from ..battlenet import REGION, battlenet_client
-from ..permissions import assert_any_officer, assert_guild_member
+from ..permissions import assert_guild_member
 
 CHARACTERS_CACHE_TTL = 300  # 5 minutes
 GUILD_ROSTER_CACHE_TTL = 300  # 5 minutes

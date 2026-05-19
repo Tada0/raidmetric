@@ -9,10 +9,14 @@ import { BisViewerComponent } from './pages/bis-viewer/bis-viewer.component';
 import { RaidRosterCheckComponent } from './pages/raid-roster-check/raid-roster-check.component';
 import { LootComponent } from './pages/loot/loot.component';
 import { DashboardLayoutComponent } from './layouts/dashboard-layout/dashboard-layout.component';
+import { PrivacyComponent } from './pages/privacy/privacy.component';
+import { TermsComponent } from './pages/terms/terms.component';
 import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   { path: '', component: LoginComponent },
+  { path: 'privacy', component: PrivacyComponent },
+  { path: 'terms', component: TermsComponent },
   { path: 'auth/battlenet/callback', component: CallbackComponent },
   {
     path: 'dashboard',

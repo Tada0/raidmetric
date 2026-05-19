@@ -13,6 +13,8 @@ interface LootReportMeta {
   difficulty: string;
   raidbots_report_id: string;
   baseline_dps: number;
+  is_invalid: boolean;
+  invalid_reason: string | null;
   updated_at: string;
 }
 
